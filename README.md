@@ -55,6 +55,10 @@ The project follows Clean Architecture principles with clear separation of conce
 
 ## Database Schema
 
+The system uses a MySQL database with a simple but effective relational design:
+
+![Database Schema](assets/database.png)
+
 ### 1. Users Table
 User management and authentication.
 
@@ -62,28 +66,28 @@ User management and authentication.
 |--------|------|------------|
 | Id | int (PK, Identity) | Primary key |
 | Uuid | uniqueidentifier | For public reference |
-| Name | nvarchar(200) | User name |
-| Email | nvarchar(200) (Unique) | Login and identification |
-| Photo | nvarchar(text) | URL of photo/avatar |
-| PasswordHash | nvarchar(500) | Password stored with hash (BCrypt) |
+| Name | varchar(200) | User name |
+| Email | varchar(200) (Unique) | Login and identification |
+| Photo | LONGTEXT | Base64 encoded image data (up to 5GB) |
+| PasswordHash | varchar(500) | Password stored with hash (BCrypt) |
 | CreatedAt | datetime | Creation date |
 | UpdatedAt | datetime | Last update |
-| IsActive | bit | User active/inactive |
+| IsActive | tinyint(1) | User active/inactive |
 
 ### 2. Contacts Table
-Contact storage.
+Contact storage with user relationship.
 
 | Column | Type | Description |
 |--------|------|------------|
 | Id | int (PK, Identity) | Primary key |
 | Uuid | uniqueidentifier | For public reference |
 | UserId | int (FK → Users.Id) | Contact owner |
-| Photo | nvarchar(text) | Avatar URL |
-| Name | nvarchar(200) | Contact name |
-| Email | nvarchar(200) | Contact email |
-| Phone | nvarchar(20) | Phone number |
-| Favorite | bit | Favorite contact (true/false) |
-| Status | nvarchar(20) | "Active" / "Inactive" (soft delete) |
+| Photo | LONGTEXT | Base64 encoded image data (up to 5GB) |
+| Name | varchar(200) | Contact name |
+| Email | varchar(200) | Contact email |
+| Phone | varchar(20) | Phone number |
+| Favorite | tinyint(1) | Favorite contact (true/false) |
+| Status | varchar(20) | "Active" / "Inactive" (soft delete) |
 | CreatedAt | datetime | Creation date |
 | UpdatedAt | datetime | Last update |
 
@@ -164,18 +168,101 @@ cd Agenda.API
 dotnet run
 ```
 
+## Implementation Analysis
+
+### Structure and Architecture
+The project was implemented following Clean Architecture principles with a clear separation of concerns:
+
+1. **Agenda.Domain**: Contains business entities (User, Contact), repository and service interfaces.
+2. **Agenda.Application**: Implements business logic through services (UserService, ContactService, AuthService).
+3. **Agenda.Infrastructure**: Manages data access with Entity Framework Core, including repositories and migrations.
+4. **Agenda.API**: Exposes RESTful endpoints through controllers with JWT authentication.
+5. **Agenda.Tests**: Contains unit and integration tests to validate functionality.
+
+### Implemented Flows
+
+#### Authentication and Authorization
+- **Login**: Complete authentication with JWT token generation
+- **Registration**: Creation of new users with unique email validation
+- **Refresh Token**: Token renewal without requiring re-authentication
+- **Token Revocation**: Invalidation of active tokens
+
+#### User Management
+- **User Profile**: Retrieving and updating authenticated user data
+- **UUID Query**: Access to specific user data (with permission validation)
+
+#### Contact Management
+- **Complete CRUD**: Creation, reading, updating, and deletion (soft delete) of contacts
+- **Advanced Search**: Filter by name, email, and phone with pagination
+- **Sorting**: Multiple sorting criteria (name, email, phone, date)
+- **Favorites**: Marking and listing favorite contacts
+- **Activation/Deactivation**: Implementation of soft delete for contacts
+
+### Implemented Security
+- **JWT Authentication**: Secure tokens with configurable expiration time
+- **Route Protection**: Authorization middleware on protected endpoints
+- **Password Hashing**: Use of BCrypt for secure storage
+- **Ownership Validation**: Verification that the user owns the accessed resource
+
+### Technologies Used
+- **Entity Framework Core**: ORM for data access with MySQL
+- **AutoMapper**: Object-to-object mapping for DTOs
+- **FluentValidation**: Input data validation
+- **Swagger/OpenAPI**: Interactive API documentation
+- **JWT Authentication**: Token-based authentication
+
+### Strengths
+1. **Clean Architecture**: Clear separation of responsibilities
+2. **Robust Security**: JWT authentication and password hashing
+3. **Complete Validation**: Input validation on all endpoints
+4. **Documentation**: Detailed Swagger with usage examples
+5. **Error Handling**: Consistent exception handling
+
 ### Testing
-Run the tests with:
+
+The project includes comprehensive unit and integration tests to ensure code quality and reliability.
+
+#### Running Tests
 ```bash
-# Run all tests
+# Navigate to solution root
+cd C:\Users\Dione\Documents\Blue\blue-schedule-api
+
+# Run all tests with detailed output
 dotnet test
 
-# Run specific test project
+# Run tests from specific project only
 dotnet test Agenda.Tests
 
-# Run with minimal verbosity
+# Run tests with minimal console output
 dotnet test --logger "console;verbosity=minimal"
+
+# Run tests with coverage report (requires coverlet)
+dotnet test --collect:"XPlat Code Coverage"
+
+# Run tests and generate detailed test results
+dotnet test --logger "trx;LogFileName=TestResults.trx"
+
+# Run specific test by filter (example)
+dotnet test --filter "TestCategory=Unit"
 ```
+
+#### Test Structure
+The test project (`Agenda.Tests`) contains:
+- **Unit Tests**: Test individual components in isolation
+- **Integration Tests**: Test API endpoints and database interactions
+- **Repository Tests**: Validate data access layer functionality
+- **Service Tests**: Verify business logic implementation
+
+#### Test Categories
+- **ContactService Tests**: CRUD operations, business rules validation
+- **AuthService Tests**: Authentication, JWT token generation
+- **Repository Tests**: Database operations, entity relationships
+- **Controller Tests**: API endpoint behavior, response validation
+
+#### Prerequisites for Testing
+- MySQL test database (automatically created during tests)
+- .NET 9 SDK installed
+- All project dependencies restored (`dotnet restore`)
 
 ### Default Credentials
 The system is seeded with an admin user:
