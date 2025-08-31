@@ -126,9 +126,7 @@ Contact storage.
 - [x] Test coverage
 
 ### Additional
-- [x] CQRS pattern
 - [x] Authentication and security
-- [x] Messaging with RabbitMQ
 - [x] Dockerfile
 - [x] Configurable database
 
